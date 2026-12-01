@@ -264,6 +264,7 @@ export async function syncUrlStateNow() {
 
   const url = new URL(window.location.href);
   url.searchParams.set(URL_STATE_PARAM, encoded);
+  url.hash = "";
   history.replaceState(null, "", url);
 }
 
