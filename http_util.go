@@ -1,6 +1,7 @@
 package main
 
 import (
+	"bytes"
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
@@ -8,6 +9,8 @@ import (
 	"log"
 	"net/http"
 	"path"
+	"regexp"
+	"sort"
 	"strings"
 	"time"
 )
@@ -37,41 +40,91 @@ func noCacheMiddleware(next http.Handler) http.Handler {
 	})
 }
 
-// revalidatingFileServer serves an fs.FS (typically the embedded frontend) with
-// content-hash ETags and "Cache-Control: no-cache". embed.FS carries no
-// modification times, so without this the browser (or a reverse proxy) has no
-// validator and may keep serving stale JS/CSS after a deployment. With it every
-// load revalidates cheaply (304) and picks up new releases immediately.
-// Files under vendor/ live in version-numbered paths and are cached long-term.
-func revalidatingFileServer(fsys fs.FS) http.Handler {
-	etags := map[string]string{}
+var (
+	jsImportRe = regexp.MustCompile(`((?:from\s*|import\s*\(?\s*)")(\./[^"?]+\.m?js)(?:\?v=[^"]*)?"`)
+	assetVerRe = regexp.MustCompile(`(\.(?:css|js|mjs))\?v=[0-9A-Za-z]+`)
+)
+
+// versionedFileServer serves an fs.FS (the embedded frontend) with
+// content-hash cache busting, so assets can be cached for a long time without
+// ever going stale after a deployment.
+//
+// At startup a build hash is computed over all non-vendor files. It is stamped
+// into every local asset reference (index.html script/link URLs, CSS @import,
+// relative JS module imports) as "?v=<hash>". Requests carrying the current
+// hash get "Cache-Control: public, max-age=1y, immutable"; since the hash
+// changes whenever any file changes, a new release yields all-new URLs.
+// vendor/ paths contain library versions and are cached long-term as well.
+// Everything else (index.html itself, images, unversioned requests) gets a
+// short max-age plus an ETag so conditional requests return 304.
+func versionedFileServer(fsys fs.FS) http.Handler {
+	type entry struct {
+		data []byte
+		etag string
+	}
+	raw := map[string][]byte{}
+	var names []string
 	_ = fs.WalkDir(fsys, ".", func(p string, d fs.DirEntry, err error) error {
 		if err != nil || d.IsDir() {
 			return nil
 		}
-		data, err := fs.ReadFile(fsys, p)
-		if err != nil {
-			return nil
+		if data, err := fs.ReadFile(fsys, p); err == nil {
+			raw[p] = data
+			names = append(names, p)
 		}
-		sum := sha256.Sum256(data)
-		etags[p] = `"` + hex.EncodeToString(sum[:8]) + `"`
 		return nil
 	})
-	files := http.FileServer(http.FS(fsys))
+	sort.Strings(names)
+	h := sha256.New()
+	for _, n := range names {
+		if strings.HasPrefix(n, "vendor/") {
+			continue
+		}
+		h.Write([]byte(n))
+		h.Write([]byte{0})
+		h.Write(raw[n])
+	}
+	version := hex.EncodeToString(h.Sum(nil)[:6])
+
+	files := map[string]entry{}
+	for n, data := range raw {
+		if !strings.HasPrefix(n, "vendor/") {
+			switch path.Ext(n) {
+			case ".html":
+				data = assetVerRe.ReplaceAll(data, []byte("${1}?v="+version))
+			case ".css":
+				data = assetVerRe.ReplaceAll(data, []byte("${1}?v="+version))
+			case ".js", ".mjs":
+				data = jsImportRe.ReplaceAll(data, []byte("${1}${2}?v="+version+`"`))
+			}
+		}
+		sum := sha256.Sum256(data)
+		files[n] = entry{data: data, etag: `"` + hex.EncodeToString(sum[:8]) + `"`}
+	}
+
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.Method != http.MethodGet && r.Method != http.MethodHead {
+			http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
+			return
+		}
 		name := strings.TrimPrefix(path.Clean("/"+r.URL.Path), "/")
 		if name == "" {
 			name = "index.html"
 		}
-		if etag, ok := etags[name]; ok {
-			w.Header().Set("ETag", etag)
-			if strings.HasPrefix(name, "vendor/") {
-				w.Header().Set("Cache-Control", "public, max-age=31536000, immutable")
-			} else {
-				w.Header().Set("Cache-Control", "no-cache")
-			}
+		e, ok := files[name]
+		if !ok {
+			http.NotFound(w, r)
+			return
 		}
-		files.ServeHTTP(w, r)
+		switch {
+		case strings.HasPrefix(name, "vendor/"),
+			r.URL.Query().Get("v") == version:
+			w.Header().Set("Cache-Control", "public, max-age=31536000, immutable")
+		default:
+			w.Header().Set("Cache-Control", "public, max-age=300")
+		}
+		w.Header().Set("ETag", e.etag)
+		http.ServeContent(w, r, name, time.Time{}, bytes.NewReader(e.data))
 	})
 }
 

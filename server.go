@@ -59,7 +59,7 @@ func main() {
 		if err != nil {
 			log.Fatalf("failed to create embedded fs view: %v", err)
 		}
-		mux.Handle("/", revalidatingFileServer(sub))
+		mux.Handle("/", versionedFileServer(sub))
 	}
 
 	server := &http.Server{
