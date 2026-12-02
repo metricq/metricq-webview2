@@ -298,7 +298,13 @@ const VIEW_MODE_GLYPH = {
 function viewModeRichSubtitle(mode, desc) {
   const glyph = VIEW_MODE_GLYPH[mode];
   if (!glyph) return null;
-  return `<div class="view-mode-legend-row"><div class="view-mode-diagram">${glyph}</div><div class="view-mode-legend-text">${desc}</div></div>`;
+  const safeDesc = String(desc)
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+  return `<div class="view-mode-legend-row"><div class="view-mode-diagram">${glyph}</div><div class="view-mode-legend-text">${safeDesc}</div></div>`;
 }
 
 // The browser's own title tooltip would otherwise pop up late and fight
