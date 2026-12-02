@@ -406,7 +406,6 @@ const PDF_TITLE_H = 18;
 const PDF_HEADER_H = 18;
 const PDF_ROW_H = 16;
 const PDF_GAP = 8;
-const PDF_MIN_CHART_H = 280;
 const PDF_FONT = 9;
 
 function chartJpeg() {
@@ -499,23 +498,24 @@ function buildPdfPages(rows) {
   const bodyTop = PDF_MARGIN + PDF_TITLE_H;
   const bodyH = pageH - PDF_MARGIN - bodyTop;
 
+  // The chart always spans the full inner width; the table only gets the space
+  // left below it and continues on further pages otherwise.
+  const img = chartJpeg();
+  const fullW = innerW;
+  const fullH = (innerW / img.pixelWidth) * img.pixelHeight;
+  const chartH = Math.min(fullH, bodyH);
+  const chartW = chartH < fullH ? img.pixelWidth * (chartH / img.pixelHeight) : fullW;
   const firstPageRows = Math.max(
     0,
-    Math.floor((bodyH - PDF_GAP - PDF_MIN_CHART_H - PDF_HEADER_H) / PDF_ROW_H),
+    Math.floor((bodyH - chartH - PDF_GAP - PDF_HEADER_H) / PDF_ROW_H),
   );
   const firstRows = rows.slice(0, firstPageRows);
   const restRows = rows.slice(firstPageRows);
   const tableH = firstRows.length > 0 ? PDF_HEADER_H + firstRows.length * PDF_ROW_H : 0;
 
-  // Page 1: title, chart (as large as fits), table directly below.
   drawPdfTitle(first);
-  const img = chartJpeg();
-  const maxChartH = bodyH - tableH - (tableH > 0 ? PDF_GAP : 0);
-  const fit = Math.min(innerW / img.pixelWidth, maxChartH / img.pixelHeight);
-  const w = img.pixelWidth * fit;
-  const h = img.pixelHeight * fit;
-  first.image(img.jpeg, img.pixelWidth, img.pixelHeight, (first.width - w) / 2, bodyTop, w, h);
-  if (tableH > 0) drawPdfTable(first, firstRows, bodyTop + h + PDF_GAP);
+  first.image(img.jpeg, img.pixelWidth, img.pixelHeight, (first.width - chartW) / 2, bodyTop, chartW, chartH);
+  if (tableH > 0) drawPdfTable(first, firstRows, bodyTop + chartH + PDF_GAP);
 
   const pages = [first];
 
