@@ -269,7 +269,9 @@ export async function loadData(renderChart, onStateChanged = () => {}) {
     if (requestSeq !== latestLoadRequestSeq) return;
     const reason = String(err?.message || "").trim();
     state.dataLoadError =
-      "Backend-Verbindung verloren oder ungültige Antwort erhalten. Bitte Seite neu laden.";
+      err?.name === "SessionExpiredError"
+        ? "Ihre Sitzung ist abgelaufen. Bitte Seite neu laden und erneut anmelden."
+        : "Backend-Verbindung verloren oder ungültige Antwort erhalten. Bitte Seite neu laden.";
     state.dataLoadErrorKind = "backend";
     dom.perfBadge.textContent = reason
       ? `Fehler: ${reason}`

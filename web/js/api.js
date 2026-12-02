@@ -11,16 +11,16 @@ function showSessionExpiredBanner() {
   const banner = document.createElement("div");
   banner.id = "sessionExpiredBanner";
   banner.className =
-    "alert alert-warning d-flex align-items-center justify-content-between gap-3 shadow position-fixed top-0 start-50 translate-middle-x mt-2";
+    "alert alert-warning d-flex align-items-center justify-content-center gap-3 shadow-sm position-fixed top-0 start-0 end-0 m-0 rounded-0 py-2";
   banner.style.zIndex = "2000";
   banner.setAttribute("role", "alert");
   const text = document.createElement("span");
   text.textContent =
-    "Your session has expired. Reload the page to log in again (your current view is preserved).";
+    "Ihre Sitzung ist abgelaufen. Bitte Seite neu laden und erneut anmelden (die aktuelle Ansicht bleibt erhalten).";
   const btn = document.createElement("button");
   btn.type = "button";
   btn.className = "btn btn-sm btn-primary";
-  btn.textContent = "Reload";
+  btn.textContent = "Neu laden";
   btn.addEventListener("click", () => window.location.reload());
   banner.append(text, btn);
   document.body.appendChild(banner);
