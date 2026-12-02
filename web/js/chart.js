@@ -210,11 +210,14 @@ function setChartErrorVisible(message, kind = "backend") {
   const textEl = el.querySelector("#chartErrorText");
   const reloadBtn = el.querySelector("#btnChartErrorReload");
   const isMetricError = kind === "metric";
+  const isSessionError = kind === "session";
   el.classList.toggle("is-metric-error", isMetricError);
   if (titleEl) {
     titleEl.textContent = isMetricError
       ? "Einzelne Metriken konnten nicht geladen werden"
-      : "Verbindung zum Backend fehlgeschlagen";
+      : isSessionError
+        ? "Sitzung abgelaufen"
+        : "Verbindung zum Backend fehlgeschlagen";
   }
   if (textEl) {
     textEl.textContent = String(message || "Bitte Seite neu laden.");
@@ -1267,11 +1270,15 @@ export function renderChart() {
   const allMetricsHidden =
     !noMetricsSelected && state.metrics.every((metric) => !metric.draw);
   const hasLoadError = String(state.dataLoadError || "").trim().length > 0;
-  const showBlockingError = hasLoadError && seriesList.length === 0;
+  const isSessionError = hasLoadError && state.dataLoadErrorKind === "session";
+  const showBlockingError =
+    hasLoadError && (seriesList.length === 0 || isSessionError);
   dom.canvas.style.cursor = "default";
   if (noMetricsSelected) {
-    state.dataLoadError = "";
-    state.dataLoadErrorKind = "";
+    if (!isSessionError) {
+      state.dataLoadError = "";
+      state.dataLoadErrorKind = "";
+    }
     state.helpOverlayForced = false;
     state.helpOverlayMinimizeDeferred = false;
     state.helpOverlayMinimizeActive = false;
@@ -1286,10 +1293,11 @@ export function renderChart() {
     !state.helpOverlayMinimizeDeferred &&
     !!state.helpOverlayMinimizeActive;
   const showHelpOverlay =
-    noMetricsSelected ||
-    !!state.helpOverlayForced ||
-    !!state.helpOverlayMinimizeDeferred ||
-    minimizingNow;
+    !isSessionError &&
+    (noMetricsSelected ||
+      !!state.helpOverlayForced ||
+      !!state.helpOverlayMinimizeDeferred ||
+      minimizingNow);
   const wasHelpVisible =
     dom.chartEmptyState && !dom.chartEmptyState.classList.contains("d-none");
   if (showHelpOverlay) {

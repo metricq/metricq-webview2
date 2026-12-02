@@ -272,7 +272,8 @@ export async function loadData(renderChart, onStateChanged = () => {}) {
       err?.name === "SessionExpiredError"
         ? "Ihre Sitzung ist abgelaufen. Bitte Seite neu laden und erneut anmelden."
         : "Backend-Verbindung verloren oder ungültige Antwort erhalten. Bitte Seite neu laden.";
-    state.dataLoadErrorKind = "backend";
+    state.dataLoadErrorKind =
+      err?.name === "SessionExpiredError" ? "session" : "backend";
     dom.perfBadge.textContent = reason
       ? `Fehler: ${reason}`
       : "Fehler: Backend-Anfrage fehlgeschlagen";

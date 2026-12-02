@@ -6,25 +6,7 @@ function updateBackendPendingSpinner() {
   spinner.classList.toggle("d-none", pendingBackendRequests <= 0);
 }
 
-function showSessionExpiredBanner() {
-  if (document.getElementById("sessionExpiredBanner")) return;
-  const banner = document.createElement("div");
-  banner.id = "sessionExpiredBanner";
-  banner.className =
-    "alert alert-warning d-flex align-items-center justify-content-center gap-3 shadow-sm position-fixed top-0 start-0 end-0 m-0 rounded-0 py-2";
-  banner.style.zIndex = "2000";
-  banner.setAttribute("role", "alert");
-  const text = document.createElement("span");
-  text.textContent =
-    "Ihre Sitzung ist abgelaufen. Bitte Seite neu laden und erneut anmelden (die aktuelle Ansicht bleibt erhalten).";
-  const btn = document.createElement("button");
-  btn.type = "button";
-  btn.className = "btn btn-sm btn-primary";
-  btn.textContent = "Neu laden";
-  btn.addEventListener("click", () => window.location.reload());
-  banner.append(text, btn);
-  document.body.appendChild(banner);
-}
+export const SESSION_EXPIRED_EVENT = "metricq:session-expired";
 
 export class SessionExpiredError extends Error {
   constructor() {
@@ -42,7 +24,7 @@ export async function apiFetch(path, options = {}) {
     // manual redirect handling so that case is detectable.
     const resp = await fetch(path, { ...options, redirect: "manual" });
     if (resp.type === "opaqueredirect") {
-      showSessionExpiredBanner();
+      window.dispatchEvent(new CustomEvent(SESSION_EXPIRED_EVENT));
       throw new SessionExpiredError();
     }
     const body = await resp.json().catch(() => ({}));

@@ -5,7 +5,7 @@ import { axisConfig, normalizeMetricRenderMode, state } from "./model.js";
 import { loadData } from "./data.js";
 import { exportCSV, exportJSON, exportPDF, exportPNG } from "./exporters.js";
 import { runAnalyze } from "./analyze.js";
-import { fetchFrontendConfig } from "./api.js";
+import { fetchFrontendConfig, SESSION_EXPIRED_EVENT } from "./api.js";
 import { renderCollapsedLegend } from "./collapsed-legend.js";
 import { wireExpressionModal } from "./expressions.js";
 import { createHelpModule } from "./help.js";
@@ -68,6 +68,13 @@ function onStateChangedCombined() {
   renderContextualHelp();
   syncUrlStateIfAllowed();
 }
+
+window.addEventListener(SESSION_EXPIRED_EVENT, () => {
+  state.dataLoadError =
+    "Ihre Sitzung ist abgelaufen. Bitte Seite neu laden und erneut anmelden.";
+  state.dataLoadErrorKind = "session";
+  renderChart();
+});
 
 const hooks = {
   renderChart,
