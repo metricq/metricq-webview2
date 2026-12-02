@@ -85,12 +85,12 @@ async function ensureDescriptions() {
   );
 }
 
-export async function runAnalyze() {
+// Fetches the analysis for all visible metrics and returns display-ready rows
+// (numbers already scaled and formatted). Shared by the Analyze dialog and the
+// PDF export.
+export async function fetchAnalyzeRows() {
   const visibleMetrics = state.metrics.filter((metric) => metric.draw);
-  if (visibleMetrics.length === 0) {
-    dom.analyzeTableBody.innerHTML = "";
-    return;
-  }
+  if (visibleMetrics.length === 0) return [];
 
   await ensureDescriptions();
   parseRangeFromInputs();
@@ -107,40 +107,56 @@ export async function runAnalyze() {
     (body.entries || []).map((entry) => [entry.metric, entry]),
   );
 
-  dom.analyzeTableBody.innerHTML = "";
+  const rows = [];
   for (const metricRow of visibleMetrics) {
     const entry = byMetric.get(metricRow.name);
     if (!entry) continue;
     const metric = metricByName(entry.metric);
-    const tr = document.createElement("tr");
-    tr.appendChild(createColorCell(metric?.color));
-    tr.appendChild(
-      createCell(metric ? metricDisplayName(metric) : entry.metric),
-    );
-    tr.appendChild(createCell(metric?.description || ""));
-    tr.appendChild(createCell(metric?.displayUnit || metric?.unit || ""));
-
+    const row = {
+      color: metric?.color || "",
+      name: metric ? metricDisplayName(metric) : entry.metric,
+      description: metric?.description || "",
+      unit: metric?.displayUnit || metric?.unit || "",
+      error: "",
+      values: null,
+    };
     if (entry.error) {
-      const message = entry.error === "no data" ? "Keine Werte im ausgewählten Zeitraum" : entry.error;
-      const err = createCell(message, "text-danger");
+      row.error = entry.error === "no data" ? "Keine Werte im ausgewählten Zeitraum" : entry.error;
+    } else {
+      const factor = Number.isFinite(Number(metric?.factor)) ? Number(metric.factor) : 1;
+      const scaled = scaledAnalyzeStats(entry, factor);
+      const endpoint = (value) => (
+        value == null ? "–" : formatFixed(scaleAnalyzeValue(value, factor), 3)
+      );
+      row.values = [
+        endpoint(entry.first),
+        formatFixed(scaled.minimum, 3),
+        formatFixed(scaled.mean, 3),
+        formatFixed(scaled.maximum, 3),
+        endpoint(entry.last),
+        formatInteger(scaled.count),
+      ];
+    }
+    rows.push(row);
+  }
+  return rows;
+}
+
+export async function runAnalyze() {
+  const rows = await fetchAnalyzeRows();
+  dom.analyzeTableBody.innerHTML = "";
+  for (const row of rows) {
+    const tr = document.createElement("tr");
+    tr.appendChild(createColorCell(row.color));
+    tr.appendChild(createCell(row.name));
+    tr.appendChild(createCell(row.description));
+    tr.appendChild(createCell(row.unit));
+    if (row.error) {
+      const err = createCell(row.error, "text-danger");
       err.colSpan = 6;
       tr.appendChild(err);
     } else {
-      const factor = Number(metric?.factor);
-      const scaled = scaledAnalyzeStats(
-        entry,
-        Number.isFinite(factor) ? factor : 1,
-      );
-      const endpointCell = (value) => createCell(
-        value == null ? "–" : formatFixed(scaleAnalyzeValue(value, Number.isFinite(factor) ? factor : 1), 3),
-        "text-end",
-      );
-      tr.appendChild(endpointCell(entry.first));
-      tr.appendChild(createCell(formatFixed(scaled.minimum, 3), "text-end"));
-      tr.appendChild(createCell(formatFixed(scaled.mean, 3), "text-end"));
-      tr.appendChild(createCell(formatFixed(scaled.maximum, 3), "text-end"));
-      tr.appendChild(endpointCell(entry.last));
-      tr.appendChild(createCell(formatInteger(scaled.count), "text-end"));
+      for (const value of row.values) tr.appendChild(createCell(value, "text-end"));
     }
     dom.analyzeTableBody.appendChild(tr);
   }

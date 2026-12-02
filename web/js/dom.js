@@ -80,6 +80,7 @@ export const dom = {
   btnRecolor: document.getElementById("btnRecolor"),
   analyzeModal: document.getElementById("analyzeModal"),
   btnExportPng: document.getElementById("btnExportPng"),
+  btnExportPdf: document.getElementById("btnExportPdf"),
   btnExportCsv: document.getElementById("btnExportCsv"),
   btnExportJson: document.getElementById("btnExportJson"),
   btnOpenLegacyCharts: document.getElementById("btnOpenLegacyCharts"),

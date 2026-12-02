@@ -3,7 +3,7 @@ import { SI_PREFIXES, formatSIUnit, parseSIUnit } from "./si-units.mjs";
 import { dom } from "./dom.js";
 import { axisConfig, normalizeMetricRenderMode, state } from "./model.js";
 import { loadData } from "./data.js";
-import { exportCSV, exportJSON, exportPNG } from "./exporters.js";
+import { exportCSV, exportJSON, exportPDF, exportPNG } from "./exporters.js";
 import { runAnalyze } from "./analyze.js";
 import { fetchFrontendConfig } from "./api.js";
 import { renderCollapsedLegend } from "./collapsed-legend.js";
@@ -822,6 +822,7 @@ function wireMetricPanelEvents() {
 function wireModalEvents() {
   dom.analyzeModal.addEventListener("shown.bs.modal", runAnalyze);
   dom.btnExportPng.addEventListener("click", exportPNG);
+  dom.btnExportPdf.addEventListener("click", exportPDF);
   dom.btnExportCsv.addEventListener("click", exportCSV);
   dom.btnExportJson.addEventListener("click", exportJSON);
   dom.btnApplyFactor.addEventListener("click", () =>

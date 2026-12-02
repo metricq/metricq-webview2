@@ -103,7 +103,9 @@ location /webview/ { proxy_pass http://webview-container:80/; }
 - **Per-metric actions** — hide/show all, recolor (classic palette or random), remove all, plus a
   per-metric factor/alias dialog to scale values and rename display labels.
 - **Analyze** — a table of min/mean/max/count for the currently visible metrics.
-- **Export** — PNG, CSV, and JSON export of the current chart data.
+- **Export** — PNG, CSV, and JSON export of the current chart data, plus a PDF (A4 landscape:
+  page 1 the chart without legend, page 2 the analysis table; the table continues on further pages
+  if it has too many rows).
 - **Share / URL state** — the full view (metrics, time range, y-axis, render mode) is encoded into
   a compact URL parameter that can be copied or shown as a QR code; corrupted/invalid shared state
   is caught and reported instead of silently breaking.

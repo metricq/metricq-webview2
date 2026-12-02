@@ -45,7 +45,7 @@
                 <button class="btn btn-outline-primary" id="btnAnalyze" data-bs-toggle="modal" data-bs-target="#analyzeModal" title="Analysieren" data-help="Öffnet eine Tabelle mit Kennzahlen (Min/Max/Mittelwert etc.) für die aktuell sichtbaren Metriken.">
                   <i class="bi bi-table"></i>
                 </button>
-                <button class="btn btn-outline-primary" id="btnExport" data-bs-toggle="modal" data-bs-target="#exportModal" title="Export" data-help="Exportiert die aktuellen Chart-Daten als CSV, JSON oder PNG.">
+                <button class="btn btn-outline-primary" id="btnExport" data-bs-toggle="modal" data-bs-target="#exportModal" title="Export" data-help="Exportiert die aktuellen Chart-Daten als CSV, JSON, PNG oder PDF.">
                   <i class="bi bi-download"></i>
                 </button>
                 <button class="btn btn-outline-primary" id="btnOpenLegacyCharts" type="button" title="Im Legacy-Chart öffnen" data-help="Öffnet die aktuelle Ansicht im alten Legacy-Chart-Tool.">
@@ -345,6 +345,7 @@
           <div class="modal-header modal-header-mq"><h5 class="modal-title">Export</h5><button class="btn-close btn-close-white" data-bs-dismiss="modal"></button></div>
           <div class="modal-body d-grid gap-2">
             <button class="btn btn-outline-primary" id="btnExportPng">PNG exportieren</button>
+            <button class="btn btn-outline-primary" id="btnExportPdf">PDF exportieren (A4 quer: Chart + Analyse)</button>
             <button class="btn btn-outline-primary" id="btnExportCsv">CSV exportieren</button>
             <button class="btn btn-outline-primary" id="btnExportJson">JSON exportieren</button>
           </div>
