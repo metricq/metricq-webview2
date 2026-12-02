@@ -397,10 +397,16 @@ export function exportPNG() {
   });
 }
 
-// ---- PDF export (A4 landscape): page 1 = chart without legend, page 2+ = analysis table ----
+// ---- PDF export (A4 landscape): range title, chart without legend, analysis table below ----
+// Everything goes on one page; a table too long for page 1 continues on further pages.
 
 const PDF_SCALE = 3; // canvas pixels per PDF point
-const PDF_MARGIN = 28;
+const PDF_MARGIN = 20;
+const PDF_TITLE_H = 18;
+const PDF_HEADER_H = 18;
+const PDF_ROW_H = 16;
+const PDF_GAP = 8;
+const PDF_MIN_CHART_H = 280;
 
 function newPdfPageCanvas() {
   const canvas = document.createElement("canvas");
@@ -410,6 +416,7 @@ function newPdfPageCanvas() {
   ctx.fillStyle = "#ffffff";
   ctx.fillRect(0, 0, canvas.width, canvas.height);
   ctx.scale(PDF_SCALE, PDF_SCALE);
+  ctx.textBaseline = "alphabetic";
   return { canvas, ctx };
 }
 
@@ -423,118 +430,119 @@ async function canvasToJpegPage(canvas) {
 
 function formatPdfRange() {
   const fmt = (ms) => new Date(ms).toLocaleString("de-DE");
-  return `${fmt(state.from)} – ${fmt(state.to)}`;
+  return `${fmt(state.from)} - ${fmt(state.to)}`;
 }
 
-function drawPdfChartPage() {
-  const { canvas, ctx } = newPdfPageCanvas();
+function drawPdfTitle(ctx, suffix = "") {
+  ctx.fillStyle = "#1f2937";
+  ctx.font = "11px sans-serif";
+  ctx.textAlign = "center";
+  ctx.fillText(
+    formatPdfRange() + suffix,
+    A4_LANDSCAPE_PT.width / 2,
+    PDF_MARGIN + 10,
+  );
+  ctx.textAlign = "left";
+}
+
+// Draws header + rows starting at y. Returns the y below the table.
+function drawPdfTable(ctx, rows, y) {
+  const headers = ["Metrik", "Beschreibung", "Einheit", "Startwert", "Minimum", "Mittelwert", "Maximum", "Endwert", "Anzahl"];
+  const numW = 64;
+  const unitW = 44;
+  const totalW = A4_LANDSCAPE_PT.width - 2 * PDF_MARGIN;
+  const flexW = totalW - unitW - 6 * numW;
+  const nameW = Math.floor(flexW * 0.42);
+  const widths = [nameW, flexW - nameW, unitW, numW, numW, numW, numW, numW, numW];
+  const xs = [];
+  let x = PDF_MARGIN;
+  for (const w of widths) {
+    xs.push(x);
+    x += w;
+  }
+  const pad = 4;
+  const swatch = 9;
+
+  ctx.fillStyle = "#1f2937";
+  ctx.font = "700 9px sans-serif";
+  headers.forEach((text, i) => {
+    ctx.textAlign = i >= 3 ? "right" : "left";
+    ctx.fillText(text, i >= 3 ? xs[i] + widths[i] - pad : xs[i] + pad, y + 12);
+  });
+  ctx.textAlign = "left";
+  y += PDF_HEADER_H;
+
+  rows.forEach((row, idx) => {
+    if (idx % 2 === 0) {
+      ctx.fillStyle = "#f1f2f4";
+      ctx.fillRect(PDF_MARGIN, y, totalW, PDF_ROW_H);
+    }
+    ctx.fillStyle = row.color || "#9aa3b2";
+    ctx.fillRect(xs[0] + pad, y + 3.5, swatch, swatch);
+
+    ctx.font = "9px sans-serif";
+    const clip = (value, i, extra = 0) =>
+      clipTextToWidth(ctx, value, widths[i] - 2 * pad - extra);
+    ctx.fillStyle = "#1f2937";
+    ctx.fillText(clip(row.name, 0, swatch + 6), xs[0] + pad + swatch + 6, y + 11.5);
+    ctx.fillText(clip(row.description, 1), xs[1] + pad, y + 11.5);
+    ctx.fillText(clip(row.unit, 2), xs[2] + pad, y + 11.5);
+    if (row.error) {
+      ctx.fillStyle = "#b02a37";
+      ctx.fillText(
+        clipTextToWidth(ctx, row.error, x - xs[3] - 2 * pad),
+        xs[3] + pad,
+        y + 11.5,
+      );
+    } else {
+      ctx.textAlign = "right";
+      row.values.forEach((value, i) => {
+        ctx.fillText(value, xs[3 + i] + widths[3 + i] - pad, y + 11.5);
+      });
+      ctx.textAlign = "left";
+    }
+    y += PDF_ROW_H;
+  });
+  return y;
+}
+
+function buildPdfPages(rows) {
+  const pageH = A4_LANDSCAPE_PT.height;
+  const pageW = A4_LANDSCAPE_PT.width;
+  const innerW = pageW - 2 * PDF_MARGIN;
+  const bodyTop = PDF_MARGIN + PDF_TITLE_H;
+  const bodyH = pageH - PDF_MARGIN - bodyTop;
+
+  const firstPageRows = Math.max(
+    0,
+    Math.floor((bodyH - PDF_GAP - PDF_MIN_CHART_H - PDF_HEADER_H) / PDF_ROW_H),
+  );
+  const firstRows = rows.slice(0, firstPageRows);
+  const restRows = rows.slice(firstPageRows);
+  const tableH = firstRows.length > 0 ? PDF_HEADER_H + firstRows.length * PDF_ROW_H : 0;
+
+  // Page 1: title, chart (as large as fits), table directly below.
+  const first = newPdfPageCanvas();
+  drawPdfTitle(first.ctx);
   const source = dom.canvas;
-  const availW = A4_LANDSCAPE_PT.width - 2 * PDF_MARGIN;
-  const availH = A4_LANDSCAPE_PT.height - 2 * PDF_MARGIN;
-  const fit = Math.min(availW / source.width, availH / source.height);
+  const maxChartH = bodyH - tableH - (tableH > 0 ? PDF_GAP : 0);
+  const fit = Math.min(innerW / source.width, maxChartH / source.height);
   const w = source.width * fit;
   const h = source.height * fit;
-  ctx.imageSmoothingQuality = "high";
-  ctx.drawImage(
-    source,
-    (A4_LANDSCAPE_PT.width - w) / 2,
-    (A4_LANDSCAPE_PT.height - h) / 2,
-    w,
-    h,
-  );
-  return canvas;
-}
+  first.ctx.imageSmoothingQuality = "high";
+  first.ctx.drawImage(source, (pageW - w) / 2, bodyTop, w, h);
+  if (tableH > 0) drawPdfTable(first.ctx, firstRows, bodyTop + h + PDF_GAP);
 
-function drawPdfTablePages(rows) {
-  const headers = ["", "Metrik", "Beschreibung", "Einheit", "Startwert", "Minimum", "Mittelwert", "Maximum", "Endwert", "Anzahl"];
-  const numW = 62;
-  const colorW = 14;
-  const unitW = 50;
-  const totalW = A4_LANDSCAPE_PT.width - 2 * PDF_MARGIN;
-  const flexW = totalW - colorW - unitW - 6 * numW;
-  const nameW = Math.floor(flexW * 0.42);
-  const descW = flexW - nameW;
-  const widths = [colorW, nameW, descW, unitW, numW, numW, numW, numW, numW, numW];
-  const xs = [];
-  let acc = PDF_MARGIN;
-  for (const w of widths) {
-    xs.push(acc);
-    acc += w;
-  }
+  const pages = [first.canvas];
 
-  const titleBottom = PDF_MARGIN + 30;
-  const headerH = 20;
-  const rowH = 17;
-  const pad = 4;
-  const rowsPerPage = Math.floor(
-    (A4_LANDSCAPE_PT.height - PDF_MARGIN - titleBottom - headerH) / rowH,
-  );
-
-  const pages = [];
-  const total = Math.max(1, Math.ceil(rows.length / rowsPerPage));
-  for (let p = 0; p < total; p += 1) {
-    const { canvas, ctx } = newPdfPageCanvas();
-    ctx.textBaseline = "alphabetic";
-
-    ctx.fillStyle = "#1f2937";
-    ctx.font = "700 14px sans-serif";
-    ctx.fillText("Analyse", PDF_MARGIN, PDF_MARGIN + 10);
-    ctx.font = "10px sans-serif";
-    ctx.fillStyle = "#5f6b7b";
-    const suffix = total > 1 ? ` (Seite ${p + 1}/${total})` : "";
-    ctx.fillText(formatPdfRange() + suffix, PDF_MARGIN, PDF_MARGIN + 24);
-
-    let y = titleBottom;
-    ctx.fillStyle = "#eef1f6";
-    ctx.fillRect(PDF_MARGIN, y, totalW, headerH);
-    ctx.fillStyle = "#1f2937";
-    ctx.font = "700 9px sans-serif";
-    headers.forEach((text, i) => {
-      if (i >= 4) {
-        ctx.textAlign = "right";
-        ctx.fillText(text, xs[i] + widths[i] - pad, y + 13);
-      } else {
-        ctx.textAlign = "left";
-        ctx.fillText(text, xs[i] + pad, y + 13);
-      }
-    });
-    ctx.textAlign = "left";
-    y += headerH;
-
-    const pageRows = rows.slice(p * rowsPerPage, (p + 1) * rowsPerPage);
-    pageRows.forEach((row, idx) => {
-      if (idx % 2 === 1) {
-        ctx.fillStyle = "#f7f8fb";
-        ctx.fillRect(PDF_MARGIN, y, totalW, rowH);
-      }
-      ctx.fillStyle = row.color || "#9aa3b2";
-      ctx.fillRect(xs[0] + pad, y + 4, 9, 9);
-
-      ctx.font = "9px sans-serif";
-      ctx.fillStyle = "#1f2937";
-      const text = (value, i) => clipTextToWidth(ctx, value, widths[i] - 2 * pad);
-      ctx.fillText(text(row.name, 1), xs[1] + pad, y + 12);
-      ctx.fillStyle = "#5f6b7b";
-      ctx.fillText(text(row.description, 2), xs[2] + pad, y + 12);
-      ctx.fillStyle = "#1f2937";
-      ctx.fillText(text(row.unit, 3), xs[3] + pad, y + 12);
-      if (row.error) {
-        ctx.fillStyle = "#b02a37";
-        ctx.fillText(
-          clipTextToWidth(ctx, row.error, acc - xs[4] - 2 * pad),
-          xs[4] + pad,
-          y + 12,
-        );
-      } else {
-        ctx.textAlign = "right";
-        row.values.forEach((value, i) => {
-          ctx.fillText(value, xs[4 + i] + widths[4 + i] - pad, y + 12);
-        });
-        ctx.textAlign = "left";
-      }
-      y += rowH;
-    });
-    pages.push(canvas);
+  // Continuation pages for long tables.
+  const perPage = Math.floor((bodyH - PDF_HEADER_H) / PDF_ROW_H);
+  const extra = Math.ceil(restRows.length / perPage);
+  for (let p = 0; p < extra; p += 1) {
+    const page = newPdfPageCanvas();
+    drawPdfTitle(page.ctx, ` (Fortsetzung ${p + 1}/${extra})`);
+    drawPdfTable(page.ctx, restRows.slice(p * perPage, (p + 1) * perPage), bodyTop);
+    pages.push(page.canvas);
   }
   return pages;
 }
@@ -544,7 +552,7 @@ export async function exportPDF() {
   if (button) button.disabled = true;
   try {
     const rows = await fetchAnalyzeRows();
-    const canvases = [drawPdfChartPage(), ...drawPdfTablePages(rows)];
+    const canvases = buildPdfPages(rows);
     const pages = await Promise.all(canvases.map(canvasToJpegPage));
     const pdf = buildImagePdf(pages, A4_LANDSCAPE_PT);
     downloadBlob("metricq-webview2.pdf", "application/pdf", pdf);
