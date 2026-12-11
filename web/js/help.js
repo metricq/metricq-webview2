@@ -449,8 +449,8 @@ export function createHelpModule({
         <strong>Aktuell:</strong> ${metricSearchMode}. Mit <code>/</code> aktivierst du Regex, mit <code>?</code> die Suche in Descriptions.
       `;
       dom.chartHelpSections.innerHTML = [
-        `<div class="small text-muted">Metrikname: normal tippen, sucht im Namen.</div>`,
-        `<div class="small text-muted">Regex: <code>/</code> tippen, dann Muster eingeben.</div>`,
+        `<div class="small text-muted">Metrikname: normal tippen, sucht ab Komponentenanfang im Namen.</div>`,
+        `<div class="small text-muted">Regex: <code>/</code> tippen, dann Muster eingeben. Sucht auch in beliebigen Namensabschnitten (z.&nbsp;B. findet <code>/wer/</code> auch <code>foo.bar.power</code>), kann länger dauern und liefert bei sehr vielen Treffern ggf. eine unvollständige Ergebnisliste.</div>`,
         `<div class="small text-muted">Beschreibung: <code>?</code> tippen, dann Text aus der Description suchen.</div>`,
         `<div class="small text-muted">Zurück zum Standardmodus: Feld leeren und <code>Backspace</code>.</div>`,
       ].join("");
