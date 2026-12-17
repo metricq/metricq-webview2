@@ -1,4 +1,4 @@
-const DEFAULT_LOCALE = "de-DE";
+const DEFAULT_LOCALE = "en-GB";
 let uiLocale = null;
 
 export function getUiLocale() {

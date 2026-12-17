@@ -85,6 +85,7 @@ No build step. Modules are loaded directly by the browser.
 - **`expressions.js`** — expression editor modal
 - **`factors.mjs`**, **`auto-factor.mjs`** — unit scaling/factor logic
 - **`y-axis.mjs`** — y-axis range management including global range fetch
+- **`i18n/`** — localization: `languages.mjs` (registry), `en.mjs` (reference catalog, fallback), one catalog per further language; `index.mjs` provides `t()`, `setLanguage()`, `onLanguageChange()`. UI texts go through `data-i18n*` attributes or `t()`; new keys must be added to `en.mjs` (see README "Localization")
 
 **Frontend tests** live in `web/tests/` and use Node's built-in `node:test` module. They import the `.mjs` modules directly — no test framework or bundler needed.
 

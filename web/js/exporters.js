@@ -1,6 +1,7 @@
 import { fetchAnalyzeRows } from "./analyze.js";
 import { getChartLayout } from "./chart.js";
 import { AXIS_COLORS } from "./axis-colors.mjs";
+import { getUiLocale } from "./locale.mjs";
 import { dom } from "./dom.js";
 import { legendBoxPosition, resolveLegendAnchors } from "./legend-position.mjs";
 import { shownMetricFactor } from "./factor-format.mjs";
@@ -433,7 +434,7 @@ function normalizeColor(color) {
 }
 
 function formatPdfRange() {
-  const fmt = (ms) => new Date(ms).toLocaleString("de-DE");
+  const fmt = (ms) => new Date(ms).toLocaleString(getUiLocale());
   return `${fmt(state.from)} - ${fmt(state.to)}`;
 }
 

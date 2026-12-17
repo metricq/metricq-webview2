@@ -30,6 +30,8 @@ import {
 } from "./metrics.js";
 import { wireMetricSearchField } from "./metric-search-field.js";
 import { wireAdvancedSearch } from "./advanced-search.js";
+import { initI18n, onLanguageChange } from "./i18n/index.mjs";
+import { wireLanguageSwitch } from "./language-switch.js";
 import {
   getPlotXBoundsInCanvas,
   hideHover,
@@ -1271,6 +1273,9 @@ function baseTokenDate(base, now) {
 }
 
 async function init() {
+  await initI18n();
+  wireLanguageSwitch();
+  onLanguageChange(() => updateRangeButtonLabel());
   let restoredFromUrl = false;
   let urlStateError = "";
   try {
