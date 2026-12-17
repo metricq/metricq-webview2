@@ -24,7 +24,10 @@ function languageEntry(code) {
 export async function loadCatalog(code) {
   if (!languageEntry(code)) throw new Error(`Unknown language: ${code}`);
   if (!loaded.has(code)) {
-    const mod = await import(`./${code}.mjs`);
+    // Reuse this module's cache-busting query (?v=<hash>, stamped by the
+    // server), which the static import rewriting cannot reach here.
+    const version = new URL(import.meta.url).search;
+    const mod = await import(`./${code}.mjs${version}`);
     loaded.set(code, mod.default);
   }
   return loaded.get(code);

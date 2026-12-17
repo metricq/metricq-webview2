@@ -4,6 +4,7 @@ import (
 	"io/fs"
 	"net/http"
 	"net/http/httptest"
+	"path"
 	"regexp"
 	"strings"
 	"testing"
@@ -99,7 +100,7 @@ func TestEmbeddedFrontendFullyStamped(t *testing.T) {
 	if v == nil {
 		t.Fatal("index.html main.js not stamped")
 	}
-	ref := regexp.MustCompile(`"(\./[^"?]+\.m?js)(\?v=[0-9a-f]+)?"`)
+	ref := regexp.MustCompile(`"(\.\.?/[^"?]+\.m?js)(\?v=[0-9a-f]+)?"`)
 	_ = fs.WalkDir(sub, "js", func(p string, d fs.DirEntry, err error) error {
 		if err != nil || d.IsDir() {
 			return nil
@@ -109,7 +110,8 @@ func TestEmbeddedFrontendFullyStamped(t *testing.T) {
 			if m[2] != "?v="+v[1] {
 				t.Errorf("%s: unstamped import %s", p, m[0])
 			}
-			if rec := do(h, "/js/"+strings.TrimPrefix(m[1], "./"), ""); rec.Code != 200 {
+			// Imports resolve relative to the importing module's directory.
+			if rec := do(h, "/"+path.Join(path.Dir(p), m[1]), ""); rec.Code != 200 {
 				t.Errorf("%s: import %s -> %d", p, m[1], rec.Code)
 			}
 		}
