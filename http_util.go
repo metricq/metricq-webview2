@@ -41,7 +41,7 @@ func noCacheMiddleware(next http.Handler) http.Handler {
 }
 
 var (
-	jsImportRe = regexp.MustCompile(`((?:from\s*|import\s*\(?\s*)")(\./[^"?]+\.m?js)(?:\?v=[^"]*)?"`)
+	jsImportRe = regexp.MustCompile(`((?:from\s*|import\s*\(?\s*)")(\.\.?/[^"?]+\.m?js)(?:\?v=[^"]*)?"`)
 	assetVerRe = regexp.MustCompile(`(\.(?:css|js|mjs))\?v=[0-9A-Za-z]+`)
 )
 

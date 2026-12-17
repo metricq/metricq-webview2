@@ -117,7 +117,38 @@ location /webview/ { proxy_pass http://webview-container:80/; }
 - **Chart interactions** — drag-select zoom, hover tooltips, a collapsed legend, and pinch/pen/
   touch pan & zoom support.
 
-The UI is currently German-only (`<html lang="de">`).
+- **Localization** — the UI language is chosen from the browser's preferred languages (falling back to
+  English) and can be switched in the navbar; the choice is remembered in `localStorage`. Number and
+  date formatting follow the selected language. Not every part of the UI is translated yet — see
+  [Localization](#localization).
+
+## Localization
+
+UI texts live in plain ES-module catalogs under `web/js/i18n/` (no build step):
+
+- `languages.mjs` — the registry of available languages (`code`, display `name`, Intl `locale`) and
+  the default language (`en`).
+- `en.mjs` — the reference catalog. Every key used in the UI must exist here; it is also the runtime
+  fallback for keys a translation lacks.
+- `<code>.mjs` — one catalog per further language, loaded on demand.
+
+Static markup is translated via attributes: `data-i18n="key"` sets the element's text,
+`data-i18n-title`, `data-i18n-placeholder`, `data-i18n-aria-label` and `data-i18n-data-help` set the
+respective attribute. The English text stays in `index.html` as the initial content. In JavaScript,
+use `t("key", { name: value })` from `js/i18n/index.mjs`; `{name}` placeholders are filled in, and a
+value can be a plural object keyed by `Intl.PluralRules` categories (`one`, `few`, `many`, `other`, …;
+`other` is required), selected by the `n` parameter. Code that renders text dynamically should
+re-render on `onLanguageChange(...)`.
+
+### Adding a language
+
+1. Copy `web/js/i18n/en.mjs` to `web/js/i18n/<code>.mjs` and translate the values (keep the keys and
+   `{placeholders}`; use the plural forms your language needs).
+2. Add `{ code, name, locale }` to `LANGUAGES` in `web/js/i18n/languages.mjs`.
+3. Run the frontend tests. They fail on unknown keys, mismatched placeholders and invalid plural
+   forms, and list keys that are still untranslated (those show in English).
+
+`node web/tests/i18n-coverage.mjs --missing` prints the translation coverage per language.
 
 ## Tests
 
@@ -132,6 +163,8 @@ Frontend (no npm, via Node's built-in test runner):
 ```bash
 node --test web/tests/*.test.mjs
 ```
+
+Translation coverage per UI language: `node web/tests/i18n-coverage.mjs [--missing]`.
 
 CI (`.github/workflows/ci.yml`) runs `go build/vet/test` and the frontend test suite, and — on non-PR events — builds and pushes a
 multi-tag Docker image to GHCR.

@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="de">
+<html lang="en">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -36,6 +36,13 @@
             <button class="btn btn-outline-primary btn-sm navbar-help-toggle" id="btnHelpOverlayToggle" type="button" title="Hilfe anzeigen" data-help="Öffnet die Hilfe. Solange sie offen ist, erklärt ein Hovern über andere Elemente, was sie tun." aria-label="Hilfe anzeigen">
               ?
             </button>
+            <div class="dropdown language-switch">
+              <button class="btn btn-outline-primary btn-sm dropdown-toggle" id="btnLanguage" type="button" data-bs-toggle="dropdown" aria-expanded="false" title="Language" data-i18n-title="language.switch" data-help="Language" data-i18n-data-help="language.switch" aria-label="Language" data-i18n-aria-label="language.switch">
+                <i class="bi bi-translate"></i>
+                <span id="languageCurrent" class="text-uppercase">en</span>
+              </button>
+              <ul class="dropdown-menu dropdown-menu-end" id="languageMenu" aria-labelledby="btnLanguage"></ul>
+            </div>
             <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#topNav" title="Weitere Aktionen" data-help="Öffnet ein Menü mit Analyse, Export, Legacy-Chart, QR-Code und Teilen.">
               <span class="navbar-toggler-icon"></span>
             </button>
@@ -72,9 +79,9 @@
               <button class="btn btn-outline-primary" id="btnShiftBack" type="button" title="Zeitraum 50% zurück" data-help="Verschiebt den angezeigten Zeitraum um die Hälfte seiner Länge nach früher.">
                 <i class="bi bi-chevron-left"></i>
               </button>
-              <button class="btn btn-outline-primary time-range-group" id="btnTimeRange" type="button" title="Zeitraum wählen" data-help="Zeigt den aktuellen Zeitraum an und öffnet den Dialog zur Auswahl eines anderen Zeitraums.">
+              <button class="btn btn-outline-primary time-range-group" id="btnTimeRange" type="button" title="Choose time range" data-i18n-title="timeRange.button.title" data-help="Shows the current time range and opens the dialog to choose a different one." data-i18n-data-help="timeRange.button.help">
                 <i class="bi bi-clock-history me-1"></i>
-                Zeitraum
+                Time range
               </button>
               <button class="btn btn-outline-primary" id="btnShiftForward" type="button" title="Zeitraum 50% vor" data-help="Verschiebt den angezeigten Zeitraum um die Hälfte seiner Länge nach später.">
                 <i class="bi bi-chevron-right"></i>
@@ -194,83 +201,83 @@
       </main>
     </div>
 
-    <div class="card shadow time-popup d-none" id="timePopup" role="dialog" aria-label="Zeitraum auswählen">
+    <div class="card shadow time-popup d-none" id="timePopup" role="dialog" aria-label="Choose time range" data-i18n-aria-label="timeRange.dialog.label">
       <div class="card-header d-flex align-items-center justify-content-between py-2">
         <div>
-          <strong class="small mb-0 d-block">Zeitraum</strong>
+          <strong class="small mb-0 d-block" data-i18n="timeRange.dialog.title">Time range</strong>
           <small class="text-muted" id="timePopupCurrentRange">-</small>
         </div>
-        <button class="btn-close btn-sm" id="btnCloseTimePopup" aria-label="Schließen"></button>
+        <button class="btn-close btn-sm" id="btnCloseTimePopup" aria-label="Close" data-i18n-aria-label="timeRange.dialog.close"></button>
       </div>
       <div class="card-body p-0">
         <div class="time-dialog-grid">
           <div class="time-dialog-left border-end p-3">
-            <div class="small text-muted mb-2">Schnellauswahl</div>
+            <div class="small text-muted mb-2" data-i18n="timeRange.quick">Quick ranges</div>
             <div class="d-grid gap-1 time-quick-list" id="rangePresets">
-              <button class="btn btn-light btn-sm text-start" data-range="last_15m">Letzten 15 Minuten</button>
-              <button class="btn btn-light btn-sm text-start" data-range="last_1h">Letzte Stunde</button>
-              <button class="btn btn-light btn-sm text-start" data-range="last_6h">Letzten 6 Stunden</button>
-              <button class="btn btn-light btn-sm text-start" data-range="last_24h">Letzten 24 Stunden</button>
-              <button class="btn btn-light btn-sm text-start" data-range="last_3d">Letzten 3 Tagen</button>
-              <button class="btn btn-light btn-sm text-start" data-range="last_7d">Letzten 7 Tagen</button>
-              <button class="btn btn-light btn-sm text-start" data-range="last_30d">Letzten 30 Tagen</button>
-              <button class="btn btn-light btn-sm text-start" data-range="last_3M">Letzten 3 Monaten</button>
-              <button class="btn btn-light btn-sm text-start" data-range="last_6M">Letzten 6 Monaten</button>
-              <button class="btn btn-light btn-sm text-start" data-range="last_1y">Letztes Jahr</button>
-              <button class="btn btn-light btn-sm text-start" data-range="last_3y">Letzten 3 Jahren</button>
-              <button class="btn btn-light btn-sm text-start" data-range="today">Heute</button>
-              <button class="btn btn-light btn-sm text-start" data-range="today_now">Heute bis jetzt</button>
-              <button class="btn btn-light btn-sm text-start" data-range="yesterday">Gestern</button>
-              <button class="btn btn-light btn-sm text-start" data-range="this_hour">Diese Stunde</button>
-              <button class="btn btn-light btn-sm text-start" data-range="this_week">Diese Woche</button>
-              <button class="btn btn-light btn-sm text-start" data-range="this_week_now">Diese Woche bis jetzt</button>
-              <button class="btn btn-light btn-sm text-start" data-range="this_month">Dieser Monat</button>
-              <button class="btn btn-light btn-sm text-start" data-range="this_month_now">Dieser Monat bis jetzt</button>
-              <button class="btn btn-light btn-sm text-start" data-range="prev_month">Vorheriger Monat</button>
-              <button class="btn btn-light btn-sm text-start" data-range="this_year">Dieses Jahr</button>
-              <button class="btn btn-light btn-sm text-start" data-range="this_year_now">Dieses Jahr bis jetzt</button>
-              <button class="btn btn-light btn-sm text-start" data-range="prev_year">Vorheriges Jahr</button>
+              <button class="btn btn-light btn-sm text-start" data-range="last_15m" data-i18n="timeRange.preset.last_15m">Last 15 minutes</button>
+              <button class="btn btn-light btn-sm text-start" data-range="last_1h" data-i18n="timeRange.preset.last_1h">Last hour</button>
+              <button class="btn btn-light btn-sm text-start" data-range="last_6h" data-i18n="timeRange.preset.last_6h">Last 6 hours</button>
+              <button class="btn btn-light btn-sm text-start" data-range="last_24h" data-i18n="timeRange.preset.last_24h">Last 24 hours</button>
+              <button class="btn btn-light btn-sm text-start" data-range="last_3d" data-i18n="timeRange.preset.last_3d">Last 3 days</button>
+              <button class="btn btn-light btn-sm text-start" data-range="last_7d" data-i18n="timeRange.preset.last_7d">Last 7 days</button>
+              <button class="btn btn-light btn-sm text-start" data-range="last_30d" data-i18n="timeRange.preset.last_30d">Last 30 days</button>
+              <button class="btn btn-light btn-sm text-start" data-range="last_3M" data-i18n="timeRange.preset.last_3M">Last 3 months</button>
+              <button class="btn btn-light btn-sm text-start" data-range="last_6M" data-i18n="timeRange.preset.last_6M">Last 6 months</button>
+              <button class="btn btn-light btn-sm text-start" data-range="last_1y" data-i18n="timeRange.preset.last_1y">Last year</button>
+              <button class="btn btn-light btn-sm text-start" data-range="last_3y" data-i18n="timeRange.preset.last_3y">Last 3 years</button>
+              <button class="btn btn-light btn-sm text-start" data-range="today" data-i18n="timeRange.preset.today">Today</button>
+              <button class="btn btn-light btn-sm text-start" data-range="today_now" data-i18n="timeRange.preset.today_now">Today so far</button>
+              <button class="btn btn-light btn-sm text-start" data-range="yesterday" data-i18n="timeRange.preset.yesterday">Yesterday</button>
+              <button class="btn btn-light btn-sm text-start" data-range="this_hour" data-i18n="timeRange.preset.this_hour">This hour</button>
+              <button class="btn btn-light btn-sm text-start" data-range="this_week" data-i18n="timeRange.preset.this_week">This week</button>
+              <button class="btn btn-light btn-sm text-start" data-range="this_week_now" data-i18n="timeRange.preset.this_week_now">This week so far</button>
+              <button class="btn btn-light btn-sm text-start" data-range="this_month" data-i18n="timeRange.preset.this_month">This month</button>
+              <button class="btn btn-light btn-sm text-start" data-range="this_month_now" data-i18n="timeRange.preset.this_month_now">This month so far</button>
+              <button class="btn btn-light btn-sm text-start" data-range="prev_month" data-i18n="timeRange.preset.prev_month">Previous month</button>
+              <button class="btn btn-light btn-sm text-start" data-range="this_year" data-i18n="timeRange.preset.this_year">This year</button>
+              <button class="btn btn-light btn-sm text-start" data-range="this_year_now" data-i18n="timeRange.preset.this_year_now">This year so far</button>
+              <button class="btn btn-light btn-sm text-start" data-range="prev_year" data-i18n="timeRange.preset.prev_year">Previous year</button>
             </div>
           </div>
           <div class="time-dialog-right p-3">
             <ul class="nav nav-tabs nav-tabs-sm mb-3 time-mode-tabs" id="timeModeTabs">
               <li class="nav-item">
-                <button class="nav-link active" id="tabRelative" type="button">Relativ</button>
+                <button class="nav-link active" id="tabRelative" type="button" data-i18n="timeRange.tab.relative">Relative</button>
               </li>
               <li class="nav-item">
-                <button class="nav-link" id="tabAbsolute" type="button">Absolut</button>
+                <button class="nav-link" id="tabAbsolute" type="button" data-i18n="timeRange.tab.absolute">Absolute</button>
               </li>
             </ul>
 
             <div id="relativePanel">
               <div class="row g-2 align-items-end">
                 <div class="col-5">
-                  <label class="form-label">Letzte</label>
+                  <label class="form-label" for="relativeAmount" data-i18n="timeRange.relative.amount">Last</label>
                   <input type="number" min="1" class="form-control" id="relativeAmount" value="24" />
                 </div>
                 <div class="col-7">
-                  <label class="form-label">Einheit</label>
+                  <label class="form-label" for="relativeUnit" data-i18n="timeRange.relative.unit">Unit</label>
                   <select class="form-select" id="relativeUnit">
-                    <option value="m">Minuten</option>
-                    <option value="h" selected>Stunden</option>
-                    <option value="d">Tage</option>
-                    <option value="w">Wochen</option>
-                    <option value="M">Monate</option>
-                    <option value="y">Jahre</option>
+                    <option value="m" data-i18n="timeRange.unit.m">Minutes</option>
+                    <option value="h" selected data-i18n="timeRange.unit.h">Hours</option>
+                    <option value="d" data-i18n="timeRange.unit.d">Days</option>
+                    <option value="w" data-i18n="timeRange.unit.w">Weeks</option>
+                    <option value="M" data-i18n="timeRange.unit.M">Months</option>
+                    <option value="y" data-i18n="timeRange.unit.y">Years</option>
                   </select>
                 </div>
               </div>
-              <div class="form-text mt-2">Entspricht <code id="relativePreview">now-24h to now</code></div>
+              <div class="form-text mt-2"><span data-i18n="timeRange.relative.preview">Equivalent to</span> <code id="relativePreview">now-24h to now</code></div>
             </div>
 
             <div id="absolutePanel" class="d-none">
               <div class="row g-3">
                 <div class="col-md-6">
-                  <label class="form-label" for="fromTime">Von</label>
+                  <label class="form-label" for="fromTime" data-i18n="timeRange.absolute.from">From</label>
                   <input type="datetime-local" class="form-control" id="fromTime" step="0.001" />
                 </div>
                 <div class="col-md-6">
-                  <label class="form-label" for="toTime">Bis</label>
+                  <label class="form-label" for="toTime" data-i18n="timeRange.absolute.to">To</label>
                   <input type="datetime-local" class="form-control" id="toTime" step="0.001" />
                 </div>
               </div>
@@ -279,8 +286,8 @@
         </div>
       </div>
       <div class="card-footer bg-white d-flex justify-content-end">
-        <button class="btn btn-outline-secondary me-2" id="btnCancelTimeRange">Abbrechen</button>
-        <button class="btn btn-primary" id="btnApplyTimeRange">Zeitraum übernehmen</button>
+        <button class="btn btn-outline-secondary me-2" id="btnCancelTimeRange" data-i18n="timeRange.cancel">Cancel</button>
+        <button class="btn btn-primary" id="btnApplyTimeRange" data-i18n="timeRange.apply">Apply time range</button>
       </div>
     </div>
 

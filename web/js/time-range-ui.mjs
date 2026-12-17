@@ -1,5 +1,9 @@
 import { dom } from "./dom.js";
 import { state } from "./model.js";
+import { t } from "./i18n/index.mjs";
+import { getUiLocale } from "./locale.mjs";
+
+const RELATIVE_UNITS = ["m", "h", "d", "w", "M", "y"];
 
 function formatRelativeRangeLabel() {
   const amount = Math.max(
@@ -7,28 +11,22 @@ function formatRelativeRangeLabel() {
     Number.parseInt(dom.relativeAmount?.value || "1", 10) || 1,
   );
   const unit = String(dom.relativeUnit?.value || "h");
-
-  const labels = {
-    m: { singular: "Minute", plural: "Minuten", gender: "f" },
-    h: { singular: "Stunde", plural: "Stunden", gender: "f" },
-    d: { singular: "Tag", plural: "Tagen", gender: "m" },
-    w: { singular: "Woche", plural: "Wochen", gender: "f" },
-    M: { singular: "Monat", plural: "Monaten", gender: "m" },
-    y: { singular: "Jahr", plural: "Jahren", gender: "n" },
-  };
-
-  const { singular, plural, gender } = labels[unit] || labels.h;
-  if (amount === 1) {
-    const singularAdjective =
-      gender === "m" ? "Letzter" : gender === "n" ? "Letztes" : "Letzte";
-    return `${singularAdjective} ${singular}`;
-  }
-  return `Letzten ${amount} ${plural}`;
+  const key = RELATIVE_UNITS.includes(unit) ? unit : "h";
+  return t(`timeRange.label.${key}`, { n: amount });
 }
 
+const absoluteDateFormatOptions = {
+  year: "numeric",
+  month: "2-digit",
+  day: "2-digit",
+  hour: "2-digit",
+  minute: "2-digit",
+  second: "2-digit",
+  hourCycle: "h23",
+};
+
 function formatAbsoluteRangeDate(date) {
-  const pad2 = (x) => String(x).padStart(2, "0");
-  return `${pad2(date.getDate())}.${pad2(date.getMonth() + 1)}.${date.getFullYear()}, ${pad2(date.getHours())}:${pad2(date.getMinutes())}:${pad2(date.getSeconds())}`;
+  return date.toLocaleString(getUiLocale(), absoluteDateFormatOptions);
 }
 
 export function toLocalInput(date) {
@@ -51,7 +49,7 @@ export function parseRangeFromInputs() {
   const from = new Date(dom.fromInput.value).getTime();
   const to = new Date(dom.toInput.value).getTime();
   if (!Number.isFinite(from) || !Number.isFinite(to) || from >= to) {
-    throw new Error("Ungueltiger Zeitraum");
+    throw new Error(t("timeRange.error.invalid"));
   }
   state.from = from;
   state.to = to;
@@ -68,7 +66,7 @@ export function updateRangeButtonLabel() {
       const to = new Date(state.to);
       dom.timePopupCurrentRange.textContent =
         Number.isFinite(from.getTime()) && Number.isFinite(to.getTime())
-          ? `${from.toLocaleString()} - ${to.toLocaleString()}`
+          ? `${formatAbsoluteRangeDate(from)} - ${formatAbsoluteRangeDate(to)}`
           : relLabel;
     }
     return;
@@ -77,7 +75,7 @@ export function updateRangeButtonLabel() {
   const from = new Date(state.from);
   const to = new Date(state.to);
   if (!Number.isFinite(from.getTime()) || !Number.isFinite(to.getTime())) {
-    dom.btnTimeRange.textContent = "Zeitraum";
+    dom.btnTimeRange.textContent = t("timeRange.button");
     if (dom.timePopupCurrentRange) dom.timePopupCurrentRange.textContent = "-";
     return;
   }
